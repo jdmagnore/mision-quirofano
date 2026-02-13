@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misión Quirófano - Seguridad Quirúrgica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap');
+        body { font-family: 'Quicksand', sans-serif; }
+    </style>
+</head>
+<body class="bg-teal-100 min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl p-8 text-center transition-all duration-500">
+        
+        <div id="screen-start">
+            <div class="text-8xl mb-6">😷</div>
+            <h1 class="text-3xl font-bold text-teal-800 mb-4">¡Misión Quirófano!</h1>
+            <p class="text-lg text-gray-600 mb-8">¡Hola! Soy la <strong>Enfermera Play</strong>. <br> ¿Me ayudas a preparar el pabellón?</p>
+            
+            <input type="text" id="player-name" placeholder="Tu nombre o iniciales" 
+                class="w-full md:w-64 p-3 border-2 border-teal-200 rounded-xl mb-6 focus:outline-none focus:border-teal-500 text-center">
+            
+            <button onclick="startGame()" 
+                class="block mx-auto bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-10 rounded-full transition-colors shadow-lg">
+                Entrar a Pabellón
+            </button>
+        </div>
+
+        <div id="screen-quiz" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <span class="bg-teal-50 px-4 py-2 rounded-lg font-bold text-teal-700">Puntaje: <span id="current-score">100</span></span>
+                <span id="question-counter" class="text-gray-500 font-semibold text-sm text-right">Pregunta 1 de 10</span>
+            </div>
+            
+            <div id="status-emoji" class="text-7xl mb-6 transition-transform duration-300">😊</div>
+            
+            <div class="min-h-[100px] flex items-center justify-center mb-8">
+                <h2 id="question-text" class="text-xl font-semibold text-gray-800 leading-relaxed">Cargando pregunta...</h2>
+            </div>
+
+            <div id="options-container" class="grid gap-4">
+                </div>
+        </div>
+
+        <div id="screen-result" class="hidden">
+            <div class="text-8xl mb-6">🎉</div>
+            <h2 class="text-3xl font-bold text-teal-800 mb-2">¡Cirugía Segura Exitosa!</h2>
+            <p class="text-gray-600 mb-6">Has demostrado gran compromiso con la seguridad del paciente.</p>
+            
+            <div class="bg-blue-50 p-6 rounded-xl mb-8">
+                <p class="text-sm uppercase tracking-widest text-blue-400 font-bold mb-2">Tu Puntuación</p>
+                <p id="final-score" class="text-5xl font-black text-blue-600">0</p>
+            </div>
+
+            <div class="mb-8">
+                <h3 class="font-bold text-gray-700 mb-4">🏆 Ranking de Profesionales</h3>
+                <ul id="ranking-list" class="text-left max-w-xs mx-auto space-y-2">
+                    </ul>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-4 justify-center">
+                <button onclick="location.reload()" class="bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-8 rounded-xl transition-colors">
+                    Volver a operar
+                </button>
+                <button onclick="closeApp()" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded-xl transition-colors">
+                    Salir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Banco de Preguntas (Basado en Protocolos de Seguridad Quirúrgica)
+        const questions = [
+            { q: "¿Cuál es el momento correcto para realizar la 'Pausa de Seguridad' (Time-out)?", a: ["Antes de la inducción anestésica", "Inmediatamente antes de la incisión cutánea", "Al terminar la cirugía"], c: 1 },
+            { q: "¿Qué elemento NO es obligatorio en el lavado de manos quirúrgico?", a: ["Uso de cepillo en toda la piel", "Jabón antiséptico", "Secado con compresa estéril"], c: 0 },
+            { q: "¿Quién es el responsable de confirmar la identidad del paciente y el sitio quirúrgico?", a: ["Solo el cirujano", "Solo el anestesista", "Todo el equipo quirúrgico"], c: 2 },
+            { q: "En la cuenta de gasas, ¿cuándo se debe realizar el primer conteo?", a: ["Antes de comenzar la cirugía", "A mitad del procedimiento", "Solo si el cirujano lo pide"], c: 0 },
+            { q: "Si se detecta una ruptura en el guante estéril, ¿cuál es la acción inmediata?", a: ["Ponerse otro guante encima", "Cambiar el guante de inmediato", "Esperar a terminar la maniobra actual"], c: 1 },
+            { q: "¿Cuál es el objetivo principal de la lista de verificación (Checklist) de la OMS?", a: ["Reducir complicaciones y eventos adversos", "Aumentar la velocidad de la cirugía", "Cumplir con un requisito administrativo"], c: 0 },
+            { q: "¿Qué zona se considera estéril en el personal vestido adecuadamente?", a: ["Desde la cabeza a los pies", "De la cintura a los hombros y brazos", "Toda la espalda y parte delantera"], c: 1 },
+            { q: "¿Cuándo se debe administrar la profilaxis antibiótica?", a: ["2 horas después de la cirugía", "Dentro de los 60 min previos a la incisión", "En la sala de recuperación"], c: 1 },
+            { q: "Al marcar el sitio quirúrgico, ¿qué debe hacerse si el paciente no está consciente?", a: ["No marcar nada", "Verificar con el expediente y familiares", "Marcar según lo que crea el equipo"], c: 1 },
+            { q: "¿Qué debe ocurrir con las muestras biológicas antes de que el paciente salga de pabellón?", a: ["Deben estar etiquetadas y confirmadas en voz alta", "Se pueden etiquetar en la tarde", "Se envían sin nombre para anonimato"], c: 0 }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 100;
+        let playerName = "";
+
+        const screenStart = document.getElementById('screen-start');
+        const screenQuiz = document.getElementById('screen-quiz');
+        const screenResult = document.getElementById('screen-result');
+        const emojiEl = document.getElementById('status-emoji');
+
+        function startGame() {
+            playerName = document.getElementById('player-name').value.trim();
+            if (!playerName) {
+                alert("Por favor, ingresa tu nombre para el registro de seguridad.");
+                return;
+            }
+            screenStart.classList.add('hidden');
+            screenQuiz.classList.remove('hidden');
+            showQuestion();
+        }
+
+        function updateEmoji() {
+            if (score >= 100) emojiEl.innerText = "😊";
+            else if (score >= 80) emojiEl.innerText = "😐";
+            else if (score >= 50) emojiEl.innerText = "😟";
+            else emojiEl.innerText = "😱";
+            
+            // Animación de pulso al cambiar
+            emojiEl.classList.add('scale-125');
+            setTimeout(() => emojiEl.classList.remove('scale-125'), 200);
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestionIndex];
+            document.getElementById('question-counter').innerText = `Pregunta ${currentQuestionIndex + 1} de 10`;
+            document.getElementById('question-text').innerText = q.q;
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.a.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.innerText = option;
+                btn.className = "w-full py-3 px-6 text-left border-2 border-blue-100 rounded-xl hover:bg-blue-50 hover:border-blue-300 transition-all font-medium text-gray-700";
+                btn.onclick = () => checkAnswer(index);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(index) {
+            if (index === questions[currentQuestionIndex].c) {
+                score += 10;
+            } else {
+                score -= 10;
+            }
+            
+            document.getElementById('current-score').innerText = score;
+            updateEmoji();
+            
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                showQuestion();
+            } else {
+                showFinalScreen();
+            }
+        }
+
+        function showFinalScreen() {
+            screenQuiz.classList.add('hidden');
+            screenResult.classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+            saveScore();
+            displayRanking();
+        }
+
+        function saveScore() {
+            let rankings = JSON.parse(localStorage.getItem('quirofano_ranking')) || [];
+            rankings.push({ name: playerName, points: score });
+            rankings.sort((a, b) => b.points - a.points);
+            rankings = rankings.slice(0, 5); // Mantener top 5
+            localStorage.setItem('quirofano_ranking', JSON.stringify(rankings));
+        }
+
+        function displayRanking() {
+            const list = document.getElementById('ranking-list');
+            const rankings = JSON.parse(localStorage.getItem('quirofano_ranking')) || [];
+            list.innerHTML = rankings.map((r, i) => 
+                `<li class="flex justify-between border-b border-gray-100 py-1">
+                    <span class="text-gray-600">${i+1}. ${r.name}</span>
+                    <span class="font-bold text-teal-600">${r.points} pts</span>
+                </li>`
+            ).join('');
+        }
+
+        function closeApp() {
+            if(confirm("¿Deseas salir de la aplicación?")) {
+                document.body.innerHTML = `
+                    <div class="text-center p-10">
+                        <h1 class="text-2xl font-bold text-teal-800">Misión Quirófano Finalizada</h1>
+                        <p class="mt-4">Puedes cerrar esta pestaña.</p>
+                    </div>`;
+            }
+        }
+    </script>
+</body>
+</html>
